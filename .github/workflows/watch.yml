@@ -1,0 +1,33 @@
+name: upstream-watch
+
+on:
+  schedule:
+    # UTC 时间,每 20 分钟一次,错开整点高峰(北京时间 +8)
+    - cron: "4,24,44 * * * *"
+  workflow_dispatch:
+    inputs:
+      force-notify:
+        description: 无更新时也发一条测试消息
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upstream-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check upstream and notify DingTalk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
+          DINGTALK_SECRET: ${{ secrets.DINGTALK_SECRET }}
+          FORCE_NOTIFY: ${{ inputs.force-notify }}
+        run: node watch.mjs
